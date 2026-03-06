@@ -1,0 +1,12 @@
+# PlatformIO
+.pio/
+
+# VSCode
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+ememoink-doc.md
+config.h

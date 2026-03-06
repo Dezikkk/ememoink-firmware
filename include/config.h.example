@@ -1,0 +1,24 @@
+#ifndef CONFIG_H
+#define CONFIG_H
+
+// Aplikacja 
+#define APP_VERSION "0.1"
+
+// Deep sleep 
+#define SLEEP_DURATION_MIN 30ULL
+#define SLEEP_DURATION_US  (SLEEP_DURATION_MIN * 60ULL * 1000000ULL)
+
+// Backend
+#define BACKEND_BASE_URL "https://put_your_backend_url"
+
+// Kalendarz
+#define MAX_EVENTS 15
+
+// NTP 
+#define NTP_SERVER_1 "pool.ntp.org"
+#define NTP_SERVER_2 "time.google.com"
+
+// WiFi AP 
+#define WIFI_AP_SSID "eMemo.ink-01"
+
+#endif
