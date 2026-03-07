@@ -105,7 +105,7 @@ void WiFiManager::_setupAP(const char *apName)
         Serial.println(F("[WiFi] Setting AP (Access Point)…"));
         Serial.printf("[WiFi] AP IP address: %s\n", WiFi.softAPIP().toString().c_str());
 
-        // Captive portal — redirect all DNS queries to AP IP
+        // Captive portal - redirect all DNS queries to AP IP
         _dnsServer.start(53, "*", WiFi.softAPIP());
         _isAPMode = true;
 
@@ -117,7 +117,8 @@ void WiFiManager::_setupAP(const char *apName)
                       { this->_handleSave(); });
 
         // Captive portal detection endpoints (Android, iOS, Windows)
-        auto redirectToPortal = [this]() {
+        auto redirectToPortal = [this]()
+        {
             _webServer.sendHeader("Location", "http://192.168.4.1/");
             _webServer.send(302, "text/plain", "");
         };

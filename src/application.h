@@ -12,7 +12,6 @@ enum class AppState
 {
     INITIALIZING,
     CONNECTING_WIFI,
-    CHECKING_API_HEALTH,
     CHECKING_AUTH,
     PAIRING,
     FETCHING_DATA,
@@ -30,7 +29,6 @@ public:
     void update();
 
 private:
-    bool _isApiAlive;
     AppState _state;
 
     WiFiManager *_wifi;
@@ -39,8 +37,8 @@ private:
 
     // pairing state
     String _encryptedDeviceCode;
-    unsigned long _pairingInterval;  // ms
-    unsigned long _pairingExpiry;    // millis() kiedy wygasa
+    unsigned long _pairingInterval; // ms
+    unsigned long _pairingExpiry;   // millis() kiedy wygasa
     unsigned long _lastPollTime;
 
     // fetching state
@@ -51,7 +49,6 @@ private:
     // helpful stronka do obliczania wielkosci jsondocument
     // https://arduinojson.org/v6/assistant/#/step1
     void _handleConnectingWifi();
-    void _handleCheckingApiHealth();
     void _handleCheckingAuth();
     void _handlePairing();
     void _handleFetchingData();

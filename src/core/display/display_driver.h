@@ -16,13 +16,18 @@
 #define MAX_HEIGHT(EPD) \
     (EPD::HEIGHT <= (MAX_DISPLAY_BUFFER_SIZE / 2) / (EPD::WIDTH / 8) ? EPD::HEIGHT : (MAX_DISPLAY_BUFFER_SIZE / 2) / (EPD::WIDTH / 8))
 
+enum class MessageType
+{
+    INFO,
+    ERROR
+};
+
 struct CalEvent
 {
     char title[31];
     time_t start;
     time_t end;
 };
-
 
 class DisplayDriver
 {
@@ -33,7 +38,7 @@ public:
     DisplayDriver();
     void init();
     void showBootScreen();
-    void displayMessage(const char *text);
+    void displayNotification(const char *title, const char *subtitle, MessageType type);
     void displayCalendar(CalEvent *events, int count);
 };
 

@@ -1,7 +1,7 @@
 #include "application.h"
 #include "config.h"
 
-Application::Application() : _isApiAlive(false), _state(AppState::INITIALIZING),
+Application::Application() : _state(AppState::INITIALIZING),
                              _pairingInterval(0), _pairingExpiry(0), _lastPollTime(0),
                              _ntpSynced(false), _eventCount(0)
 {
@@ -31,11 +31,9 @@ void Application::begin()
 
     if (!_wifi->isConnected())
     {
-        char msg[128];
-        snprintf(msg, sizeof(msg),
-            "No WiFi configured.\n\nConnect to:\n  %s\n\nThen open:\n  http://192.168.4.1",
-            WIFI_AP_SSID);
-        _display->displayMessage(msg);
+        char subtitle[80];
+        snprintf(subtitle, sizeof(subtitle), "Connect to \"%s\", then open 192.168.4.1", WIFI_AP_SSID);
+        _display->displayNotification("Wi-Fi setup required", subtitle, MessageType::ERROR);
     }
 
     _backend = new BackendClient();
@@ -53,10 +51,6 @@ void Application::update()
         _handleConnectingWifi();
         break;
 
-    case AppState::CHECKING_API_HEALTH:
-        _handleCheckingApiHealth();
-        break;
-
     case AppState::CHECKING_AUTH:
         _handleCheckingAuth();
         break;
@@ -65,17 +59,17 @@ void Application::update()
         _handlePairing();
         break;
 
-        case AppState::FETCHING_DATA:
-            _handleFetchingData();
-            break;
+    case AppState::FETCHING_DATA:
+        _handleFetchingData();
+        break;
 
-        case AppState::DISPLAYING:
-            _handleDisplaying();
-            break;
+    case AppState::DISPLAYING:
+        _handleDisplaying();
+        break;
 
-        case AppState::SLEEPING:
-            _handleSleeping();
-            break;
+    case AppState::SLEEPING:
+        _handleSleeping();
+        break;
 
         // case AppState::ERROR:
         //     _handleError();
@@ -86,36 +80,8 @@ void Application::update()
 void Application::_handleConnectingWifi()
 {
     if (_wifi->isConnected())
-        _switchAppState(AppState::CHECKING_API_HEALTH);
-    // else: AP mode active, handleClient() in update() keeps serving config portal
-}
-
-void Application::_handleCheckingApiHealth()
-{
-    StaticJsonDocument<64> response;
-    if (!_backend->requestApiHealth(response))
-    {
-        Serial.println(F("[APP] Health check failed, retrying..."));
-        delay(5000);
-        return;
-    }
-
-    //{"status":"ok","timestamp":1768951166863}
-    const char *status = response["status"] | "";
-    unsigned long long timestamp = response["timestamp"];
-
-    Serial.printf("[APP] /health: status=%s timestamp=%llu\n", status, timestamp);
-
-    if (strcmp(status, "ok") == 0)
-    {
-        _isApiAlive = true;
         _switchAppState(AppState::CHECKING_AUTH);
-    }
-    else
-    {
-        Serial.printf("[APP] Unexpected health status: %s, retrying...\n", status);
-        delay(5000);
-    }
+    // else: AP mode active, handleClient() in update() keeps serving config portal
 }
 
 void Application::_handleCheckingAuth()
@@ -158,8 +124,7 @@ void Application::_handleCheckingAuth()
     _lastPollTime = 0;
 
     // Wyswietl instrukcje na ekranie
-    String msg = "Idz na: " + String(verification_url) + "\n\nKod: " + String(user_code);
-    _display->displayMessage(msg.c_str());
+    _display->displayNotification(verification_url, (String("Enter code: ") + user_code).c_str(), MessageType::INFO);
 
     _switchAppState(AppState::PAIRING);
 }
@@ -171,7 +136,7 @@ void Application::_handlePairing()
     //  -H "Content-Type: application/json" \
     //  -d "{\"encrypted_device_code\":\"$DEVICE_CODE\"}"
 
-    // Sprawdz timeout - device_code wygas
+    // Sprawdz timeout, czy device_code wygas
     if (millis() > _pairingExpiry)
     {
         Serial.println(F("[APP] Pairing timed out, restarting auth flow"));
