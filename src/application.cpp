@@ -27,6 +27,16 @@ void Application::begin()
         _display->showBootScreen();
 
     _wifi = new WiFiManager();
+    _wifi->begin(WIFI_AP_SSID);
+
+    if (!_wifi->isConnected())
+    {
+        char msg[128];
+        snprintf(msg, sizeof(msg),
+            "No WiFi configured.\n\nConnect to:\n  %s\n\nThen open:\n  http://192.168.4.1",
+            WIFI_AP_SSID);
+        _display->displayMessage(msg);
+    }
 
     _backend = new BackendClient();
 
@@ -75,12 +85,9 @@ void Application::update()
 
 void Application::_handleConnectingWifi()
 {
-    Serial.println(F("[APP] Connecting to WiFi..."));
-
-    _wifi->begin(WIFI_AP_SSID);
-
     if (_wifi->isConnected())
         _switchAppState(AppState::CHECKING_API_HEALTH);
+    // else: AP mode active, handleClient() in update() keeps serving config portal
 }
 
 void Application::_handleCheckingApiHealth()

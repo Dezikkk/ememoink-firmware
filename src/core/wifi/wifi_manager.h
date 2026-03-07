@@ -3,14 +3,17 @@
 
 #include <WiFi.h>
 #include <WebServer.h>
+#include <DNSServer.h>
 #include <Preferences.h>
 
 class WiFiManager
 {
 private:
     bool _isConnected;
+    bool _isAPMode;
 
     WebServer _webServer;
+    DNSServer _dnsServer;
     Preferences _preferences;
 
     bool _connectWiFi(const String &ssid, const String &passwd);

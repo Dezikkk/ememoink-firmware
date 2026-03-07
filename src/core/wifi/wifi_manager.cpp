@@ -1,7 +1,7 @@
 #include "wifi_manager.h"
 #include "html/wificonfig_html.h"
 
-WiFiManager::WiFiManager() : _isConnected(false), _webServer(80)
+WiFiManager::WiFiManager() : _isConnected(false), _isAPMode(false), _webServer(80)
 {
 }
 
@@ -15,11 +15,11 @@ void WiFiManager::begin(const char *apName)
     WiFi.mode(WIFI_STA);
     WiFi.persistent(false);
     WiFi.setHostname("eMemo.ink");
-    
+
     WiFi.disconnect();
     delay(100);
 
-    _preferences.begin("wifi-config", true);
+    _preferences.begin("wifi-config", false);
     String ssid = _preferences.getString("ssid", "");
     String passwd = _preferences.getString("password", "");
     _preferences.end();
@@ -32,7 +32,6 @@ void WiFiManager::begin(const char *apName)
         {
             if (_connectWiFi(ssid, passwd))
             {
-                // Serial.println("\n[WiFi] Connected!");
                 _isConnected = true;
                 return;
             }
@@ -103,9 +102,12 @@ void WiFiManager::_setupAP(const char *apName)
 
     if (result)
     {
-
         Serial.println(F("[WiFi] Setting AP (Access Point)…"));
         Serial.printf("[WiFi] AP IP address: %s\n", WiFi.softAPIP().toString().c_str());
+
+        // Captive portal — redirect all DNS queries to AP IP
+        _dnsServer.start(53, "*", WiFi.softAPIP());
+        _isAPMode = true;
 
         _webServer.on("/", [this]()
                       { this->_handleRoot(); });
@@ -113,6 +115,17 @@ void WiFiManager::_setupAP(const char *apName)
                       { this->_handleScan(); });
         _webServer.on("/save", HTTP_POST, [this]()
                       { this->_handleSave(); });
+
+        // Captive portal detection endpoints (Android, iOS, Windows)
+        auto redirectToPortal = [this]() {
+            _webServer.sendHeader("Location", "http://192.168.4.1/");
+            _webServer.send(302, "text/plain", "");
+        };
+        _webServer.on("/generate_204", redirectToPortal);
+        _webServer.on("/hotspot-detect.html", redirectToPortal);
+        _webServer.on("/connecttest.txt", redirectToPortal);
+        _webServer.on("/ncsi.txt", redirectToPortal);
+        _webServer.onNotFound(redirectToPortal);
 
         _webServer.begin();
 
@@ -140,6 +153,8 @@ void WiFiManager::clearCredentials()
 
 void WiFiManager::handleClient()
 {
+    if (_isAPMode)
+        _dnsServer.processNextRequest();
     _webServer.handleClient();
 }
 
@@ -189,7 +204,6 @@ void WiFiManager::_handleScan()
             json += ",";
 
         String ssid = WiFi.SSID(i);
-        // Escape cudzysłowów w SSID
         ssid.replace("\"", "\\\"");
 
         json += "{";
